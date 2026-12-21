@@ -19,11 +19,19 @@ find package/feeds -xtype l -delete 2>/dev/null || true
 # 2) 拉入 Passwall 组织维护的最新核心包（xray-core / sing-box / geoview / v2ray-geoip 等）
 git clone --depth 1 https://github.com/Openwrt-Passwall/openwrt-passwall-packages.git package/passwall-packages
 
-# 3) 移除 feeds 中过时的 Passwall LuCI（如有），换入官方最新 Passwall2
+# 3) 修复 Go 版本：Xray-core 26.11.9 的 go.mod 要求 Go >= 1.27，
+#    而 ImmortalWrt 25.12 默认 Go 为 1.26，会导致 xray-core failed to build。
+#    ImmortalWrt 25.12 官方源自带 golang1.27，把这些 Go 包改用 1.27 工具链。
+#    （GO_HOST_VERSION 取自 PKG_BUILD_DEPENDS 中的 golang%/host）
+find package/passwall-packages -name Makefile -exec sed -i 's|golang/host|golang1.27/host|g' {} \;
+echo "Go 版本已切换到 1.27："
+grep -r 'PKG_BUILD_DEPENDS.*golang' package/passwall-packages/*/Makefile | head -20
+
+# 4) 移除 feeds 中过时的 Passwall LuCI（如有），换入官方最新 Passwall2
 rm -rf feeds/luci/applications/luci-app-passwall2
 git clone --depth 1 https://github.com/Openwrt-Passwall/openwrt-passwall2.git package/passwall2
 
-# 4) 重新 install，让新克隆的包进入 menuconfig
+# 5) 重新 install，让新克隆的包进入 menuconfig
 ./scripts/feeds install -a
 
 # 5) 可选定制：默认 LAN IP / 主机名 / 时区
