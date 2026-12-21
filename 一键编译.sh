@@ -62,14 +62,11 @@ echo "====> [4/4] 轮询编译状态（每 60 秒查一次，最长 4 小时）.
 echo "你也可以直接在浏览器看进度： https://github.com/$USER/$REPO/actions"
 for i in $(seq 1 240); do
   sleep 60
-  STATUS=$(curl -s "$API/repos/$USER/$REPO/actions/runs?per_page=1" \
+  RUN_JSON=$(curl -s "$API/repos/$USER/$REPO/actions/runs?per_page=1" \
     -H "Authorization: Bearer $TOKEN" \
-    -H "Accept: application/vnd.github+json" \
-    | grep -o '"status":"[^"]*"' | head -1 | cut -d'"' -f4)
-  CONCLUSION=$(curl -s "$API/repos/$USER/$REPO/actions/runs?per_page=1" \
-    -H "Authorization: Bearer $TOKEN" \
-    -H "Accept: application/vnd.github+json" \
-    | grep -o '"conclusion":"[^"]*"' | head -1 | cut -d'"' -f4)
+    -H "Accept: application/vnd.github+json")
+  STATUS=$(echo "$RUN_JSON" | python3 -c 'import sys,json; d=json.load(sys.stdin); r=d.get("workflow_runs",[{}])[0]; print(r.get("status",""))' 2>/dev/null || echo "")
+  CONCLUSION=$(echo "$RUN_JSON" | python3 -c 'import sys,json; d=json.load(sys.stdin); r=d.get("workflow_runs",[{}])[0]; print(r.get("conclusion") or "")' 2>/dev/null || echo "")
   echo "[$i] status=$STATUS conclusion=${CONCLUSION:-running}"
   if [ "$STATUS" = "completed" ]; then
     if [ "$CONCLUSION" = "success" ]; then
