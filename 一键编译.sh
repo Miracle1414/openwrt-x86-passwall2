@@ -43,6 +43,8 @@ echo "====> [2/4] 推送编译配置 ..."
 git remote remove origin 2>/dev/null || true
 git remote add origin "https://x-access-token:${TOKEN}@github.com/${USER}/${REPO}.git"
 git push -u origin main --force
+# 安全：推送后立即把 remote URL 里的 token 清掉，避免明文留在 .git/config
+git remote set-url origin "https://github.com/${USER}/${REPO}.git"
 echo "推送完成"
 
 echo "====> [3/4] 触发 Actions 编译 ..."
