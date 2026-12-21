@@ -4,10 +4,17 @@
 # 依据 Passwall 官方 README「方法2」+ Passwall2 单独仓库（2026-12 核实）
 # 作用：移除 ImmortalWrt 自带旧核心库，换入 Passwall 组织维护的最新核心与 Passwall2
 
-cd openwrt || exit 1
+# 稳健定位源码根目录：workflow 执行本脚本时已在 openwrt/ 下；
+# 若手动在仓库根目录运行，则进入 openwrt/。以是否存在 feeds/ 判断。
+if [ ! -d feeds ]; then
+  cd openwrt || { echo "找不到 openwrt 源码目录"; exit 1; }
+fi
+echo "当前目录: $(pwd)"
 
 # 1) 移除 openwrt/immortalwrt feeds 自带的旧版核心库（避免版本冲突）
 rm -rf feeds/packages/net/{xray-core,v2ray-geodata,sing-box,chinadns-ng,dns2socks,hysteria,ipt2socks,microsocks,naiveproxy,shadowsocks-rust,shadowsocksr-libev,simple-obfs,tcping,v2ray-plugin,xray-plugin,geoview,shadow-tls,smartdns}
+# 清理因删除源而断裂的符号链接，避免 make 报 "No rule to make target"
+find package/feeds -xtype l -delete 2>/dev/null || true
 
 # 2) 拉入 Passwall 组织维护的最新核心包（xray-core / sing-box / geoview / v2ray-geoip 等）
 git clone --depth 1 https://github.com/Openwrt-Passwall/openwrt-passwall-packages.git package/passwall-packages
